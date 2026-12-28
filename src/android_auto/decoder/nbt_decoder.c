@@ -83,6 +83,7 @@
 #include "nbt_hwdec.h"
 #include "nbt_panel_font.h"
 #include "nbt_boot_picture.h"
+#include "nbt_picture_colours.h"
 #include "nbt_picture_stale.h"
 #include "nbt_screen_nav.h"
 #include "nbt_sn_readback.h"
@@ -433,6 +434,7 @@ static int car_open(void)
         g_bmw_heard = listen && wal_methods((void* const*)dlsym(wal, "_ZTVN3wal11WalListenerE"),
                                             dlsym(wal, "_ZN3wal11WalListener16evtWindowCreatedEm"),
                                             dlsym(wal, "_ZN3wal11WalListener18evtWindowDestroyedEm"));
+        colours_find(wal, dlsym);
         if (g_car.place && g_car.order && g_car.visible)
             g_car.wal = g_bmw_heard ? listen(&g_wal_listener) : create();
     }
@@ -536,6 +538,23 @@ static int car_stream(int w, int h) { return car_stream_with(w, h, 0, SURFACES, 
  * behind()) */
 enum { Z_BEHIND = 300 };
 
+/* decoder.picture: read each time the window is set (every 2 s while it is shown), so a change shows at once */
+static void window_colours(void)
+{
+    long want[COLOURS];
+    colours_read(RT_DIR "/decoder.picture", want);
+    if (colours_apply(g_car.wal, g_car.window, want))
+        say("picture: contrast %ld, saturation %ld, brightness %ld (types %c%c%c)", want[0], want[1], want[2],
+            g_colours.type[0] ? g_colours.type[0] : '-', g_colours.type[1] ? g_colours.type[1] : '-',
+            g_colours.type[2] ? g_colours.type[2] : '-');
+    else if ((want[0] || want[1] || want[2]) && !g_colours.set[0] && !g_colours.set[1] && !g_colours.set[2]) {
+        static int said;
+        if (!said)
+            say("picture: no contrast, saturation or brightness in this libwal_nvidia.so");
+        said = 1;
+    }
+}
+
 static void window_set(int show)
 {
     if (!g_car.wal)
@@ -546,6 +565,7 @@ static void window_set(int show)
         const struct { uint32_t id; uint16_t z, pad; } order = {(uint32_t)g_car.window, g_win.behind ? Z_BEHIND : 64, 0};
         g_car.place(g_car.wal, g_car.window, 0, 0, (unsigned long)g_opt.width, (unsigned long)g_opt.height);
         g_car.order(g_car.wal, &order, 1);
+        window_colours();
     }
     g_car.visible(g_car.wal, g_car.window, show);
 }
@@ -4019,6 +4039,15 @@ static void decode(uint8_t* data, size_t size)
         return;
     ++g_stat.decoded;
     ++g_stat.total;
+    {   /* how the phone says its colours are coded: the car takes every picture as BT.601, 16 to 235 (discussion 389) */
+        static int range = -1, space = -1;
+        if (g_frame->color_range != range || g_frame->colorspace != space) {
+            range = g_frame->color_range;
+            space = g_frame->colorspace;
+            say("decoder: the phone's colours: range %d (0 not said, 1 16-235, 2 0-255), matrix %d (1 BT.709, 2 not said, "
+                "5 or 6 BT.601)", range, space);
+        }
+    }
     picture_out(g_frame);
     if (g_frame->format == AV_PIX_FMT_VDPAU) {
         if (sn_readback_active())

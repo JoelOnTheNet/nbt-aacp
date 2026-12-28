@@ -14,7 +14,7 @@ typedef struct AVCodec { int unused; } AVCodec;
 typedef struct AVFrame {
     uint8_t* data[8];
     int linesize[8];
-    int width, height, format, key_frame;
+    int width, height, format, key_frame, color_range, colorspace;
     AVBufferRef* buf[8];
 } AVFrame;
 typedef struct AVPacket { uint8_t* data; int size; } AVPacket;
