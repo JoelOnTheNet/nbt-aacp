@@ -68,6 +68,10 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 - **Controller, sound switching and cluster work.** They stayed dead, because we asked BMW's service for version 4.4 and it is
   4.3 there; now we ask for 4.3 everywhere, which newer units accept too (measured by Djanlu90,
   JayJay3071/nbt-android-auto #203): host.
+- **Sound without a USB stick and without Bluetooth with 2012 software.** BMW's player there has no Online Entertainment, so our
+  source F3 was always refused. The plug-in sees that now and plays as the Music Collection's second source, FC. With songs in the
+  Music Collection BMW's player starts them on it, so it is told to stop (found with MrMobbss, #348): FC with an empty collection:
+  car (F10, NBT_A12201I), the rest host.
 - **CarPlay comes back after parking with 2012 software.** iDrive showed our page again but left it without the focus, so the picture
   stayed away until you pressed something. We ask for it ourselves after half a second now (found with MrMobbss's logs, #348): host.
 - **No crash when the car is slow to set up the picture.** With 2012 software that took longer than we waited, we took the picture
