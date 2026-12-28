@@ -4041,9 +4041,9 @@ static void decode(uint8_t* data, size_t size)
     ++g_stat.total;
     {   /* how the phone says its colours are coded: the car takes every picture as BT.601, 16 to 235 (discussion 389) */
         static int range = -1, space = -1;
-        if (g_frame->color_range != range || g_frame->colorspace != space) {
-            range = g_frame->color_range;
-            space = g_frame->colorspace;
+        if ((int)g_frame->color_range != range || (int)g_frame->colorspace != space) {
+            range = (int)g_frame->color_range;
+            space = (int)g_frame->colorspace;
             say("decoder: the phone's colours: range %d (0 not said, 1 16-235, 2 0-255), matrix %d (1 BT.709, 2 not said, "
                 "5 or 6 BT.601)", range, space);
         }
