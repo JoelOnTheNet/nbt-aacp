@@ -67,6 +67,9 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 - **Waze on CarPlay: no made-up street names for Cyrillic ones.** "Садова" came out as "Cacaa" when the distance was in "m" or
   "km". We only read Latin letters off Waze's card, so such a street is left out now, arrow and distance stay (dntnev,
   discussion 488): host.
+- **The lane row on the 6WAs that draw on transmission type 4.** Their small picture area ends above it, so it never showed. It goes
+  into BMW's own area for the lanes there now, 0x09 / 0x0A (sdel990's photo of BMW's lanes in an F15, discussion 529; the areas from
+  the logs of pienaarkoot, r56jar and bforecast, discussions 336, 383 and 428; logisk): host, not in a car yet.
 - **The lane row comes back during a route.** It was switched on once, when the guidance started, and stayed away for the rest of
   the drive if anything hid it. Now every new lane picture switches it on again (buzzer, discussion 369): host.
 - **A 6WB retrofitted into a car still coded for a 6WA gets its arrows by itself.** iDrive's own navigation goes by the coding
