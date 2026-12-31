@@ -1702,8 +1702,10 @@ int main(int argc, char** argv)
      * the runtime directory brings back the cable setup: no media channel (the phone plays on its own jack), the
      * Android Auto source is AUX (bb) and choosing AUX opens Android Auto, as before. */
     if (access("media-jack", F_OK) != 0) {
-        /* test version (discussion 519): "fc" in audio-source, the menu's second choice, plays as fc in any car */
-        const int chosen = audio_source_is("fc"), fc = chosen || no_online_entertainment();
+        /* test version (discussion 519, issue 348): "fc" or "be" in audio-source, the menu's second and third choice, plays
+         * as that in any car. be is USB: the car gives it only while a USB stick is in, and it has to be an empty one. In
+         * MrMobbss's F10 (NBT_A12201I) it comes back after FM, where fc is refused (ERROR 42) */
+        const int usb = audio_source_is("be"), chosen = usb || audio_source_is("fc"), fc = !usb && (chosen || no_online_entertainment());
         const int f6 = 0;
         setenv("NBT_SDR_DROP", "2,4", 1); /* services not offered to the phone (see NBT-AAD sdr_builder) */
         setenv("NBT_AA_MEDIA_OUT", f6 ? "input_stereo_1" : "input_multich_0", 0);
@@ -1715,13 +1717,13 @@ int main(int argc, char** argv)
          * = only on Android Auto's own source */
         if (access("prompts-off", F_OK) != 0) setenv("NBT_AA_PROMPT_OUT", "input_stereo_3", 0);
         else { unsetenv("NBT_AA_PROMPT_OUT"); setenv("NBT_PROMPT_CONN", "0", 1); }
-        setenv("NBT_AUX_SOURCE", fc ? "fc" : f6 ? "f6" : "f3", 0);
+        setenv("NBT_AUX_SOURCE", usb ? "be" : fc ? "fc" : f6 ? "f6" : "f3", 0);
         /* With F6 (OE_2), the Multimedia row, MEDIA, and PDC return all go through the plugin / CHmiBestStateService
          * directly; iDrive never picks F6 on its own, so keep NBT_AUX_OPENS_AA=0 on F6 to avoid false front-switches
          * if a MOST C03 confirmation arrives >3 s after our own source request. */
-        setenv("NBT_AUX_OPENS_AA", f6 || fc ? "0" : "1", 0);   /* fc has no row in iDrive either */
-        printf("[native] audio source %s: %s (package file audio-source%s)\n", fc ? "FC" : f6 ? "F6" : "F3",
-               getenv("NBT_AA_MEDIA_OUT"), chosen ? " fc" : fc ? ": none, no Online Entertainment in this car" : ": none, the default");
+        setenv("NBT_AUX_OPENS_AA", f6 || fc || usb ? "0" : "1", 0);   /* fc and be: the rows in iDrive stay the car's */
+        printf("[native] audio source %s: %s (package file audio-source%s)\n", usb ? "BE" : fc ? "FC" : f6 ? "F6" : "F3",
+               getenv("NBT_AA_MEDIA_OUT"), usb ? " be" : chosen ? " fc" : fc ? ": none, no Online Entertainment in this car" : ": none, the default");
     } else {
         setenv("NBT_SDR_DROP", "2,4,9", 1);
         unsetenv("NBT_AA_MEDIA_OUT");

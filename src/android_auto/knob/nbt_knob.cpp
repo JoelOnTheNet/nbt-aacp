@@ -693,7 +693,7 @@ void clearOutWant() {
     if (had || access(kOutWant, F_OK) == 0) unlink(kOutWant);
 }
 bool requestSource(nbt::most::Client& most, unsigned source) {
-    if (source == g_auxSource && (g_auxSource == 0xF3 || g_auxSource == 0xFC)) {   // both on input_multich_0
+    if (source == g_auxSource && (g_auxSource == 0xF3 || g_auxSource == 0xFC || g_auxSource == 0xBE)) {   // all on input_multich_0
         if (FILE* f = fopen(kOutWant, "w")) fclose(f);
         pthread_mutex_lock(&g_outWantMx);
         g_outWantSince = nowMs();

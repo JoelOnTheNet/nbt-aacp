@@ -169,9 +169,10 @@ const char* const kSchemeValues[]={"auto","day","night"};          // patch 57: 
 const char* const kSchemeShown[]={"Automatic","Always Light","Always Dark"};
 const char* const kSchemeAbout[]={"Suggests dark mode when the headlights are on","Suggests light mode at all times",
                                   "Suggests dark mode at all times"};
-const char* const kAudioSourceValues[]={"f3","fc"};                // native_service (audio_source_is)
-const char* const kAudioSourceShown[]={"Automatic","Music Collection"};
-const char* const kAudioSourceAbout[]={"Override Online Entertainment (F3)","Override Music Collection (FC), has to be empty"};
+const char* const kAudioSourceValues[]={"f3","fc","be"};                // native_service (audio_source_is)
+const char* const kAudioSourceShown[]={"Automatic","Music Collection","USB"};
+const char* const kAudioSourceAbout[]={"Override Online Entertainment (F3)","Override Music Collection (FC), has to be empty",
+                                       "Override USB (BE), needs an empty USB stick"};
 const char* const kLayoutValues[]={"full","split","mini"};         // native_service, nbt_carplay, nbt_decoder
 const char* const kLayoutShown[]={"Full screen","Split screen","MINI"};
 const char* const kLayoutAbout[]={"1280x480, session's image covers entire display",
@@ -195,7 +196,7 @@ const char* const kBmwAbout[]={"Go back to the previous screen in iDrive","Opens
 const Choice kChoices[]={{"open-on-connect","Bring session to front",3,1,4000,46,false,kOpenValues,kOpenShown,kOpenShown,kOpenAbout},
                          {"drive-side","Driver side",3,0,4020,48,false,kSideValues,kSideShown,kSideTitles,kSideAbout},
                          {"color-scheme","Suggested Appearance",3,0,4040,49,false,kSchemeValues,kSchemeShown,kSchemeShown,kSchemeAbout},
-                         {"audio-source","Playback method",2,0,4060,57,false,kAudioSourceValues,kAudioSourceShown,kAudioSourceShown,kAudioSourceAbout},
+                         {"audio-source","Playback method",3,0,4060,57,false,kAudioSourceValues,kAudioSourceShown,kAudioSourceShown,kAudioSourceAbout},
                          {"mini-screen","Layout",3,0,4100,69,false,kLayoutValues,kLayoutShown,kLayoutShown,kLayoutAbout},
                          {"maintain-bt-on","Keep phone connected",2,0,4120,72,false,kBtValues,kBtShown,kBtShown,kBtAbout},
                          {"panel-at-start","Overlay",4,3,4140,74,false,kOverlayValues,kOverlayShown,kOverlayTitles,kOverlayAbout},

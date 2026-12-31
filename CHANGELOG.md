@@ -115,6 +115,9 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
 - **Test version: the phone's music as the Music Collection.** 2012 software has no Online Entertainment and refuses our source F3, so
   it plays as FC there; other cars choose it under Sound > Playback method. The Music Collection has to be empty (ghreyy59 and
   MrMobbss, #348): FC: car (F10 with A12201I), this version host.
+- **Test version: or as USB.** On that F10 the car refuses FC after the radio has played, and USB (BE) comes back every time: Sound >
+  Playback method > USB, with an empty USB stick plugged in, which the car needs for it (found by MrMobbss, #348): BE: car (F10 with
+  A12201I, their own change), this version host.
 - **CarPlay comes back after parking with 2012 software.** iDrive showed our page again but left it without the focus, so the picture
   stayed away until you pressed something. We ask for it ourselves after half a second now (found with MrMobbss's logs, #348): car
   (F10 with A12201I). A car without a camera got iDrive's menu instead of our page (MrMobbss, and frillhouse, discussion 479), there
