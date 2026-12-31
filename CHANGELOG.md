@@ -43,8 +43,10 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   also after sleep).
 - **6WB with a head-up display: the directions are in the HUD or in the cluster, no longer in both.** As with BMW's own navigation
   they are in the HUD while it is on, and in the cluster when you switch it off, also during a route. No setting; to have both
-  again put `0101 02 0 both` into `hud.on` (asked for by K2xan, harryberlin and pho3-nix, discussions 49, 223 and 467): host, in the
-  HUD alone car (F11, Haluk57200, discussion 96).
+  again put `0101 02 0 both` into `hud.on` (asked for by K2xan, harryberlin and pho3-nix, discussions 49, 223 and 467): car (Shukura1's
+  F13 and harryberlin's). In grzegorz914's F10 they stayed in both, its cluster has the bit for "in the cluster" always set: host.
+- **MINI with a head-up display: the arrow is no longer cut off.** The same bit is always set there, so the arrow was drawn at the
+  cluster's size (Loic-Besac's logs, discussion 512): host.
 - **6WB cluster: a roundabout near the turn has its right colours.** The way through it and the other exits came out as fat
   bars in one colour: the cluster refused our line colours, as the head-up display did until 2026-12-21 (seen while
   comparing with 5yjd48s9v2-commits' photos, discussion 156): host.

@@ -121,7 +121,7 @@ volatile bool g_has17 = false;                       // a 6WB's area 0x17 is the
 volatile bool g_hudSame = false;                     // ... and the HUD's terminal says the same size: a 6WB in the old layout
 volatile unsigned g_refused = 0;                     // our commands to a plain 6WA's fields refused (cdetect::plainRefused)
 volatile int g_navW = 0, g_navH = 0;                 // the drawing area's size told to the navigation (cdetect::navSize)
-volatile int g_state6wa = -1;                        // a 6WA's state word C01, the bits that move the guidance (0x4004)
+volatile int g_state6wa = -1;                        // a 6WA's state word C01, the bits that move the guidance (cdetect::placeBits)
 volatile int g_sizeNewer = 0, g_askState = 0;        // the size changed after that word last did: it counts (placeWord); ask for the word
 // A 6WB's HUD without hud.on (owner 2026-12-21: used whenever it is there): its terminal 82/02 is asked for its guidance
 // area's size at the start; once it answers, the mirror is on as with an empty hud.on (cluster and HUD)
@@ -582,9 +582,10 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
             g_slowOnly = true;
             printf("[cluster] state word FFFF: drawn on transmission type 4 as BMW's navigation does\n");
         }
-        if (g_6wa && (v & 0x4004) != g_state6wa) printf("[cluster] 6WA state word C01 = %04X\n", (unsigned)v);
-        if ((v & 0x4004) != g_state6wa) g_sizeNewer = 0;
-        g_state6wa = v & 0x4004;
+        const int place = cdetect::placeBits((unsigned)v);
+        if (g_6wa && place != g_state6wa) printf("[cluster] 6WA state word C01 = %04X\n", (unsigned)v);
+        if (place != g_state6wa) g_sizeNewer = 0;
+        g_state6wa = place;
     }
     if (m.fblock == kFb && m.src == g_kombi && m.fkt == 0xC04 && g_probeC04Op < 0)   // any answer's op, for the log: two
         g_probeC04Op = m.op;   // 6WA cars (JayJay3071/nbt-android-auto #104, #108) were detected as 6WB with C04(17)=-1
@@ -608,7 +609,7 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
             printf("[hud] state word C01 = %04X from 82/%02X: HUD %s\n", v, m.inst, v & 0x4000 ? "on" : "off");
             fflush(stdout);
         }
-        g_hudPower = (v & 0x4004) == 0x4000 ? 1 : 0;
+        g_hudPower = cdetect::placeBits(v) == 0x4000 ? 1 : 0;
     }
     if (g_hudDev && m.fblock == kFb && m.inst == g_hudInst && m.src == g_hudDev && m.op == 0xD) {
         pthread_mutex_lock(&g_mx);
