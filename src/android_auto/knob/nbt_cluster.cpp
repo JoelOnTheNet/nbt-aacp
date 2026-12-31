@@ -311,18 +311,16 @@ void put16(std::vector<uint8_t>& b, int v) { b.push_back((uint8_t)((v >> 8) & 0x
 // Answers of the HUD terminal count as our own (one Pending entry per copy); its errors are logged.
 // Car 2026-11-29 (superfun2k26's F11): confirmed, the HUD shows the guidance with the cluster's instance numbers.
 // Fourth word of hud.on = where the guidance goes (2026-11-29, user: not three times - NBT, cluster and HUD):
-//   both  cluster and HUD (as before)
+//   auto  as BMW's navigation (the default, discussions 49, 223, 467): on the HUD while it is on, the cluster stays free;
+//         in the cluster when it is off (its state word C01, see g_hudPower). In both until that word is known
+//   both  cluster and HUD, whatever the HUD's state
 //   hud   HUD only, the cluster stays free
-//   auto  the HUD's own state word (C01 bit 0x4000, see g_hudPower): HUD switched on -> HUD only, switched off by its
-//         button -> cluster. Until that word is known: HUD once the terminal has answered, the cluster only when it is
-//         really gone (see kHudLostMs; until 2026-12-06 it followed the answers' timing and switched every few
-//         seconds). Default without the word: both.
 const char* const kHudFlag = "/var/opt/hmi/data/rw/NbtAndroidAutoRT/hud.on";
 uint16_t g_hudDev = 0;                               // 0 = mirror off
 uint8_t g_hudInst = 2;
 bool g_hudBitmaps = false;
 enum { kModeBoth, kModeHud, kModeAuto };
-int g_hudMode = kModeBoth;
+int g_hudMode = kModeAuto;
 bool g_outCluster = true, g_outHud = true;           // where send() goes right now (main thread)
 volatile long long g_hudLastAck = 0, g_hudLastSend = 0;
 volatile long long g_hudWaitSince = 0;              // first command to the HUD after its last answer (0 = none waiting)
@@ -360,7 +358,7 @@ void hudConfig() {
     FILE* f = fopen(kHudFlag, "r");
     if (!f) return;
     unsigned dev = g_kombi, inst = 2; int bmp = 0, dx = 0, dy = 0;
-    char line[120] = "", mode[16] = "both", scale[16] = "auto";
+    char line[120] = "", mode[16] = "auto", scale[16] = "auto";
     if (fgets(line, sizeof(line), f)) sscanf(line, "%x %x %d %15s %15s %d %d", &dev, &inst, &bmp, mode, scale, &dx, &dy);
     g_hudPct = atoi(scale) >= 20 && atoi(scale) <= 200 ? atoi(scale) : -1;
     g_hudDx = dx; g_hudDy = dy;
@@ -368,27 +366,17 @@ void hudConfig() {
     fclose(f);
     if (!dev || dev > 0xFFFF || inst > 0xFF || inst == 0) { printf("[hud] hud.on ignored: bad line '%s'\n", line); return; }
     g_hudDev = (uint16_t)dev; g_hudInst = (uint8_t)inst; g_hudBitmaps = bmp != 0;
-    g_hudMode = !strcmp(mode, "hud") ? kModeHud : !strcmp(mode, "auto") ? kModeAuto : kModeBoth;
+    g_hudMode = !strcmp(mode, "hud") ? kModeHud : !strcmp(mode, "both") ? kModeBoth : kModeAuto;
     printf("[hud] mirror ON: commands to 82/%02X at 0x%04X, bitmaps %s, mode %s\n", g_hudInst, g_hudDev,
            g_hudBitmaps ? "on" : "off", g_hudMode == kModeHud ? "hud (cluster free)" : g_hudMode == kModeAuto ?
-           "auto (HUD while it answers, else cluster)" : "both");
+           "auto (the HUD while it is on, else the cluster)" : "both");
     if (g_hudPct > 0) printf("[hud] arrows on the HUD: %d %%, moved %d/%d (hud.on)\n", g_hudPct, g_hudDx, g_hudDy);
     else printf("[hud] arrows on the HUD: automatic (lower 72 %% of the HUD's plane, 176 x 116 until it answers)\n");
 }
-// car 2026-11-30: the HUD terminal answers only about every 1.2 s at the most (114-134 answers a minute for ~3 probes a
-// second); with 1 s the guidance jumped between cluster and HUD every ~2 s (flicker in the cluster).
-// car 2026-12-01 (HUD auto, 553 answers a minute): the answers come in bursts with gaps of 2.6-2.8 s, so 2.5 s of
-// silence still switched every few seconds (118 switches in one log): the cluster flickered and every switch drew the
-// HUD's arrows again (parts of them vanished). The timing of the answers says nothing about the HUD being on.
-// Auto mode since 2026-12-06 (user: "Sofort-Lösung" until a real HUD state is found):
-//   - the HUD counts once it has answered (the size queries at the start): from then on the cluster stays free;
-//   - lost only when commands to it stay unanswered for kHudLostMs (20 s, far beyond the bursts' gaps) or kHudErrLost
-//     errors come in a row; then the cluster takes over;
-//   - back to the HUD after kHudRegainMs (15 s) of answers without a wait longer than kHudGoodWaitMs;
-//   - no query every 0.3 s any more (it loaded the slow HUD terminal): one ImageGetSize when nothing went to the HUD
-//     for kHudIdleProbeMs (5 s), so the state stays known without guidance as well.
-const long long kHudProbeMs = 300, kHudIdleProbeMs = 5000, kHudLostMs = 20000, kHudRegainMs = 15000,
-                kHudGoodWaitMs = 6000;
+// The timing of the HUD terminal's answers says nothing about the HUD being on: they come in bursts with gaps of up to 2.8 s, and
+// going by them switched every few seconds (cars 2026-11-30 and 2026-12-01). The state word decides; a HUD that is on but leaves
+// commands unanswered for kHudLostMs, or refuses kHudErrLost in a row, counts as off
+const long long kHudProbeMs = 300, kHudLostMs = 20000;
 const unsigned kHudErrLost = 3;
 // the HUD's area sizes (2026-11-30, the HUD picture was cut compared with the cluster): the first probes ask each area
 // once (ImageGetSize), every answer is logged once; afterwards only the guidance area 0x17
@@ -396,45 +384,25 @@ const unsigned kHudSizeAreas[] = {0x17, 0x18, 0x19, 0x1D, 0x1F, 0x21, 0x23, 0x35
 const unsigned kHudSizeCount = sizeof(kHudSizeAreas) / sizeof(kHudSizeAreas[0]);
 unsigned g_hudSizeIdx = 0;
 // auto mode: whether the guidance goes to the HUD only (main thread)
-bool g_hudOk = false, g_hudLostOnce = false;
-long long g_hudGoodSince = 0;
+bool g_hudOk = false;
 // The HUD switched on by its button (2026-12-06, car 18:14, found with the [sniff] of build d): function C01 of the HUD
 // terminal 82/02 and of the cluster terminal 82/00 carries a status word, 0x5C79 with the HUD on and 0x1C79 with it off
 // (twice each with the button; 82/00 0.5-3 s before 82/02). The KOMBI notifies the NBT's navigation (0x2027) of it; the
 // tap sees those notifications, and a Get of 82/02 C01 (transmission type 0) asks for it. Bit 0x4000 = HUD on.
-// -1 = not known yet (then auto falls back to the answers below).
+// 0x0004 with it: the guidance is in the cluster all the same (6WAs, cdetect::onHud). -1 = not known yet
 volatile int g_hudPower = -1;
 void hudCheck(long long t) {
     pthread_mutex_lock(&g_mx);                       // 64-bit times, written by the MOST thread as well
     const long long since = g_hudWaitSince;
     pthread_mutex_unlock(&g_mx);
-    const long long wait = since ? t - since : 0;
     const int power = g_hudPower;
-    if (power >= 0) {
-        // the HUD's own state decides; the answers only guard against a terminal that takes no commands
-        const bool broken = wait > kHudLostMs || g_hudErrStreak >= kHudErrLost;
-        const bool want = power == 1 && !broken;
-        if (want != g_hudOk) {
-            g_hudOk = want;
-            printf("[hud] guidance to the %s (HUD switched %s%s)\n", want ? "HUD" : "cluster", power ? "on" : "off",
-                   power && broken ? ", but it takes no commands" : "");
-        }
-        return;
-    }
-    if (g_hudOk) {
-        const bool silent = wait > kHudLostMs, errors = g_hudErrStreak >= kHudErrLost;
-        if (silent || errors) {
-            g_hudOk = false; g_hudLostOnce = true; g_hudGoodSince = 0;
-            printf("[hud] HUD lost: %s\n", silent ? "commands unanswered for 20 s" : "errors in a row");
-        }
-        return;
-    }
-    if (g_hudLastAck && g_hudErrStreak < kHudErrLost && wait < kHudGoodWaitMs) {
-        if (!g_hudGoodSince) g_hudGoodSince = t;
-    } else g_hudGoodSince = 0;
-    if (g_hudGoodSince && (!g_hudLostOnce || t - g_hudGoodSince >= kHudRegainMs)) {
-        g_hudOk = true;
-        printf("[hud] HUD %s\n", g_hudLostOnce ? "back (answers for 15 s)" : "found (it answers)");
+    if (power < 0) return;
+    const bool broken = (since && t - since > kHudLostMs) || g_hudErrStreak >= kHudErrLost;
+    const bool want = power == 1 && !broken;
+    if (want != g_hudOk) {
+        g_hudOk = want;
+        printf("[hud] guidance to the %s (HUD switched %s%s)\n", want ? "HUD" : "cluster", power ? "on" : "off",
+               power && broken ? ", but it takes no commands" : "");
     }
 }
 // a Get to the HUD terminal on transmission type 0 (car 2026-12-06: on type 4 no answer at all)
@@ -628,7 +596,7 @@ void onMsg(const nbt::most::View& m, nbt::most::MsgClass cls, void*) {
             printf("[hud] state word C01 = %04X from 82/%02X: HUD %s\n", v, m.inst, v & 0x4000 ? "on" : "off");
             fflush(stdout);
         }
-        g_hudPower = v & 0x4000 ? 1 : 0;
+        g_hudPower = (v & 0x4004) == 0x4000 ? 1 : 0;
     }
     if (g_hudDev && m.fblock == kFb && m.inst == g_hudInst && m.src == g_hudDev && m.op == 0xD) {
         pthread_mutex_lock(&g_mx);
@@ -2425,8 +2393,8 @@ int main(int argc, char** argv) {
             static int asked = 0; static long long next = 0;
             if (g_hudFound) {
                 g_hudProbe = 0;
-                g_hudDev = g_kombi; g_hudInst = 2; g_hudBitmaps = false; g_hudMode = kModeBoth;
-                printf("[hud] the HUD's terminal 82/02 answers: mirror ON (cluster and HUD)\n");
+                g_hudDev = g_kombi; g_hudInst = 2; g_hudBitmaps = false; g_hudMode = kModeAuto;
+                printf("[hud] the HUD's terminal 82/02 answers: mirror ON (the HUD while it is on, else the cluster)\n");
                 gvLoad();
                 shown = false;
             } else if (asked < 3 && t >= next) {
@@ -2436,24 +2404,23 @@ int main(int argc, char** argv) {
             }
         }
         if (g_hudDev) {
-            // where the guidance goes (hud.on mode); auto: the HUD once it answered, the cluster only when it is gone
+            // where the guidance goes (hud.on mode)
             static bool clusterUsed = true; static long long lastReport = 0; static unsigned lastAcks = 0, lastErrs = 0;
-            // the size of each area once at the start (every 0.3 s); auto: afterwards one ImageGetSize of the guidance
-            // area when nothing went to the HUD for 5 s (answered with a result like every command, a few bytes)
-            // local F10 build (#51): the periodic auto-mode queries only while a phone session runs, so an
-            // idle or locked car gets no MOST traffic from here; the one-time size queries at the start stay
-            const bool live = demo || aaRunning();
-            if ((g_hudSizeIdx < kHudSizeCount && t - g_hudLastSend > kHudProbeMs) ||
-                (g_hudMode == kModeAuto && live && t - g_hudLastSend > kHudIdleProbeMs)) {
-                const unsigned area = g_hudSizeIdx < kHudSizeCount ? kHudSizeAreas[g_hudSizeIdx++] : kArea;
-                std::vector<uint8_t> q; put16(q, area); q.push_back(1);
+            // the size of each area once at the start (every 0.3 s)
+            if (g_hudSizeIdx < kHudSizeCount && t - g_hudLastSend > kHudProbeMs) {
+                std::vector<uint8_t> q; put16(q, kHudSizeAreas[g_hudSizeIdx++]); q.push_back(1);
                 sendTo(g_hudDev, g_hudInst, 0xC04, q, 4, g_hudDev == g_kombi);
             }
-            if (g_hudMode == kModeAuto) hudCheck(t);
-            if (g_hudMode == kModeAuto && live) {   // the HUD's state word: asked 5 s after the start, then every 30 s
-                static long long next = 0;
-                if (!next) next = t + 5000;
-                if (t >= next) { next = t + 30000; hudGet(0xC01); }
+            // auto: the HUD's state word, asked for only while a phone session runs (#51: no traffic from here in an idle or locked
+            // car): every 5 s until it is known, 6 times at most, the cluster asked as well, then every 30 s. A change comes by itself
+            if (g_hudMode == kModeAuto) {
+                static long long next = 0; static int asked = 0;
+                if ((demo || aaRunning()) && t >= next) {
+                    next = t + (g_hudPower < 0 && ++asked < 6 ? 5000 : 30000);
+                    hudGet(0xC01);
+                    if (g_hudPower < 0) mostGet(g_kombi, kFb, 0xC01);
+                }
+                hudCheck(t);
             }
             const bool alive = g_hudOk;
             const bool useCluster = g_hudMode == kModeBoth || (g_hudMode == kModeAuto && !alive);

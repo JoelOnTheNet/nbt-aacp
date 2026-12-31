@@ -33,6 +33,10 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   off and on once. It also moves at once now when you switch the HUD on or off during a route, and it shows in the cluster
   when the HUD is on but the guidance is not (mecombat, Deadlesszombie, ghreyy59 and logisk, discussion 268): car (F33, F82, and F30
   also after sleep).
+- **6WB with a head-up display: the directions are in the HUD or in the cluster, no longer in both.** As with BMW's own navigation
+  they are in the HUD while it is on, and in the cluster when you switch it off, also during a route. No setting; to have both
+  again put `0101 02 0 both` into `hud.on` (asked for by K2xan, harryberlin and pho3-nix, discussions 49, 223 and 467): host, in the
+  HUD alone car (F11, Haluk57200, discussion 96).
 - **6WB cluster: a roundabout near the turn has its right colours.** The way through it and the other exits came out as fat
   bars in one colour: the cluster refused our line colours, as the head-up display did until 2026-12-21 (seen while
   comparing with 5yjd48s9v2-commits' photos, discussion 156): host.

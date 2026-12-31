@@ -52,6 +52,7 @@ enum Kind { kUsual,
                          // the old one when asked for (mecombat's F33, 268)
             kSizeStays,  // ... the same, left in the cluster
             kSizeAsked,  // ... the same, but the word is the new one when asked for
+            kHud6wb,     // a 6WB whose cluster says whether its HUD is on: on, off from step 100, on again from 200 (223)
             kNoHud,      // ... as one without (C03-C0A): never asked where the guidance shows
             kWide,       // the colour layout's list (C00-C07), but area 0x15 refused every time (tofandao-stack, 102)
             kElsewhere,  // the colour layout's kind at 0102; 0101 has no such block (T3GGS' F26, GeorJon4's F25, 287)
@@ -68,6 +69,8 @@ const Setup kSetups[] = {
     { "6wb-hud", { "--6wb", 0 }, { "hud.on=", 0 }, true, false, 0 },
     { "6wb-hud-auto", { "--6wb", 0 }, { "hud.on=0101 02 1 auto\n", 0 }, true, false, 0 },
     { "6wb-hud-found", { "--6wb", 0 }, { 0 }, true, false, 0 },            // no hud.on: the HUD found by its answer
+    { "6wb-hud-says", { "--6wb", 0 }, { 0 }, true, false, 0, kHud6wb },    // ... and it says whether it is on
+    { "6wb-hud-both", { "--6wb", 0 }, { "hud.on=0101 02 0 both\n", 0 }, true, false, 0, kHud6wb },
     { "6wa", { "--6wa", 0 }, { 0 }, false, false, 0 },
     { "6wa-f15", { "--6wa", "--f15-hud", 0 }, { 0 }, false, true, 0 },
     { "6wa-f15-found", { "--6wa", 0 }, { 0 }, false, true, 0 },            // no --f15-hud: the layout found by its answer
@@ -339,6 +342,11 @@ public:
             answer(m, 0xC, std::vector<uint8_t>(word, word + 2));
             return true;
         }
+        if (kind == host::kHud6wb && m.fblock == 0x82 && m.fkt == 0xC01 && m.opType == 1) {
+            const uint8_t word[] = { (uint8_t)(host::g_iter >= 100 && host::g_iter < 200 ? 0x1C : 0x5C), 0x79 };
+            answer(m, 0xC, std::vector<uint8_t>(word, word + 2));
+            return true;
+        }
         const bool type4 = kind == host::kType4 || kind == host::kType4Quiet;
         if (kind == host::kType4 && m.fblock == 0x82 && m.inst == 0 && m.fkt == 0xC01 && m.opType == 1) {
             answer(m, 0xC, std::vector<uint8_t>(2, 0xFF));
@@ -441,6 +449,8 @@ static void injected(long iter) {
     if (k == host::kOldSize && iter == 2) g_most.size(0x0101, 0x2, 226, 160);
     if ((k == host::kSizeOnly || k == host::kSizeStays || k == host::kSizeAsked) && iter == 100) g_most.size(0x0101, 0x2, 226, 160);
     if (k == host::kSizeOnly && iter == 200) g_most.size(0x0101, 0x2, 184, 94);
+    if (k == host::kHud6wb && iter == 100) g_most.says(0x0101, 0x82, 0xC01, 0xC, 0x1C79, 0);
+    if (k == host::kHud6wb && iter == 200) g_most.says(0x0101, 0x82, 0xC01, 0xC, 0x5C79, 0);
     if (k != host::kMoves) return;
     if (iter == 2) g_most.says(0x0101, 0x82, 0xC01, 0xC, 0x1C78, 0);
     if (iter == 100) { g_most.says(0x0101, 0x82, 0xC01, 0xC, 0x5C78, 0); g_most.size(0x0101, 0x2, 184, 94); }
@@ -733,6 +743,30 @@ static Range range16(const std::string& path) {
     fclose(f);
     return r;
 }
+// a 6WB with a HUD: how often the cluster's guidance area was shown, what was drawn there while it was hidden (the
+// first picture, up to 20 shapes, always comes just before the area is shown), and in either of the two while it was shown
+struct Where { int shows, hidden, cluster, hud; };
+static Where where(const std::string& path) {
+    Where r; r.shows = r.hidden = r.cluster = r.hud = 0;
+    bool on = false; int waiting = 0;
+    FILE* f = fopen(path.c_str(), "r");
+    if (!f) return r;
+    char* line = 0; size_t cap = 0;
+    while (getline(&line, &cap, f) > 0) {
+        const char* p = strstr(line, " 82/00: ");
+        if (p && !strncmp(line, "204 ", 4) && !strncmp(p + 8, "00 17 ", 6)) {
+            const bool now = !strncmp(p + 14, "01", 2);
+            if (now && !on) { ++r.shows; if (waiting > 20) r.hidden += waiting; waiting = 0; }
+            on = now;
+        }
+        if (strncmp(line, "21D ", 4)) continue;
+        if (!p) r.hud += strstr(line, " 82/02: ") != 0; else ++(on ? r.cluster : waiting);
+    }
+    r.hidden += waiting;
+    free(line);
+    fclose(f);
+    return r;
+}
 // a stream without the pictures and BMW's bar 0x16
 static std::string noPictures(const std::string& s) {
     std::string o;
@@ -764,6 +798,7 @@ int main(int argc, char** argv) {
     std::map<std::string, Type4> slow;
     std::map<std::string, Range> scale;
     std::map<std::string, Small> pictures;
+    std::map<std::string, Where> places;
     for (size_t i = 0; i < host::kSetupCount; ++i)
         for (int with = have ? 1 : 0; with >= 0; --with) {
             char out[] = "/tmp/nbt-cluster-stream-out-XXXXXX";
@@ -789,6 +824,7 @@ int main(int argc, char** argv) {
                 if (r.ownPair || r.lines || r.firstBar) printf("     %d pictures, own pair %d, bar off %d on %d, lines %d, fills %d\n", r.pictures, r.ownPair, r.barOff, r.barOn, r.lines, r.fills);
             }
             if (!with) { found[host::kSetups[i].name] = area15(out); went[host::kSetups[i].name] = pairs(out); slow[host::kSetups[i].name] = type4(out); scale[host::kSetups[i].name] = range16(out); }
+            if (with || !have) places[host::kSetups[i].name] = where(out);
             if (with || !have) pictures[host::kSetups[i].name] = smallPair(out);
             unlink(out);
         }
@@ -824,6 +860,14 @@ int main(int argc, char** argv) {
         check(std::string(kWent[i].name) + (kWent[i].active ? ": guidance active sent" : ": guidance active not sent"),
               kWent[i].active ? p.active > 0 : p.active == 0);
     }
+    const Where& says = places["6wb-hud-says"];
+    const Where& both = places["6wb-hud-both"];
+    check("a 6WB whose HUD is on: nothing drawn in the cluster, the HUD gets all of it", !says.hidden && (!have || says.hud >= both.hud));
+    check("... switched off during a route: in the cluster until it is on again", !have || (says.cluster > 0 && says.cluster < both.cluster));
+    check("... with the word 'both' in hud.on: in both all the time", !have || (both.cluster > 0 && !both.hidden));
+    check("... that never says so: in both", !have || places["6wb-hud-found"].cluster == places["6wb-hud"].cluster);
+    printf("     6WB with a HUD: cluster %d (hidden %d), HUD %d, shown %d times; both: cluster %d (hidden %d), HUD %d\n", says.cluster, says.hidden, says.hud,
+           says.shows, both.cluster, both.hidden, both.hud);
     check("a plain 6WA: BMW's bar", went["6wa"].barWide > 0 && !went["6wa"].barSmall);
     check("at the HUD's size by the file: BMW's bar as often", went["6wa-hud05"].barSmall == went["6wa"].barWide && !went["6wa-hud05"].barWide);
     check("moved to the HUD and back: BMW's bar in both", went["6wa-moves"].barWide > 0 && went["6wa-moves"].barSmall > 0);
