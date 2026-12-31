@@ -28,8 +28,9 @@ static struct {
  * as one 32 bit word here, so the call is the same */
 static void colours_find(void* lib, void* (*sym)(void*, const char*))
 {
-    /* brightness: setValue in WalServer's log, setColorValue in our notes of 2026-11-07 */
-    static const char* const name[COLOURS][2] = {{"11setContrast", 0}, {"13setSaturation", 0}, {"8setValue", "13setColorValue"}};
+    /* the names from a car's libwal_nvidia.so (NBT_O16255A, discussion 389, 2026-12-31): setColorSaturationEma,
+     * setColorValueEma (brightness), and setContrast, found there too. WalServer's log says setSaturation and setValue */
+    static const char* const name[COLOURS][2] = {{"11setContrast", 0}, {"18setColorSaturation", "13setSaturation"}, {"13setColorValue", "8setValue"}};
     static const char types[] = "lisacmjth";
     for (int i = 0; i < COLOURS; ++i) {
         g_colours.set[i] = 0;

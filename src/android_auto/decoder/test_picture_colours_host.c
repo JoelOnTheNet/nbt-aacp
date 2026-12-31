@@ -71,8 +71,32 @@ static int run(const char* text)   /* one window_set with this file: 1 when it c
 }
 static int is(long a, long b, long c) { return g_got[0] == a && g_got[1] == b && g_got[2] == c; }
 
+/* the names one car has (NBT_O16255A, discussion 389), and no others */
+static void* find_o16255a(void* lib, const char* name)
+{
+    static const char* const has[COLOURS] = {"_ZN3wal15WalHmiInterface11setContrastEma",
+                                             "_ZN3wal15WalHmiInterface18setColorSaturationEma",
+                                             "_ZN3wal15WalHmiInterface13setColorValueEma"};
+    static const wal_colour_fn fn[COLOURS] = {set_contrast, set_saturation, set_value};
+    (void)lib;
+    for (int i = 0; i < COLOURS; ++i)
+        if (!strcmp(name, has[i])) {
+            void* p;
+            memcpy(&p, &fn[i], sizeof(p));
+            return p;
+        }
+    return 0;
+}
+
 int main(void)
 {
+    colours_find(0, find_o16255a);
+    check("NBT_O16255A: all three", g_colours.set[0] == set_contrast && g_colours.set[1] == set_saturation &&
+                                        g_colours.set[2] == set_value);
+    check("NBT_O16255A: signed bytes", !strncmp(g_colours.type, "aaa", COLOURS));
+    check("NBT_O16255A: saturation reaches the window", run("15 40 -20\n") && g_calls == 3 && is(15, 40, -20));
+    run(0);
+
     g_types = "lll";
     colours_find(0, find);
     check("all three found", g_colours.set[0] == set_contrast && g_colours.set[1] == set_saturation &&
