@@ -169,9 +169,9 @@ const char* const kSchemeValues[]={"auto","day","night"};          // patch 57: 
 const char* const kSchemeShown[]={"Automatic","Always Light","Always Dark"};
 const char* const kSchemeAbout[]={"Suggests dark mode when the headlights are on","Suggests light mode at all times",
                                   "Suggests dark mode at all times"};
-const char* const kAudioSourceValues[]={"f3","f6"};                // native_service (audio_source_f6)
-const char* const kAudioSourceShown[]={"Automatic","Legacy"};
-const char* const kAudioSourceAbout[]={"Override Online Entertainment (F3)","Override Rear-seat Entertainment (F6)"};
+const char* const kAudioSourceValues[]={"f3","fc"};                // native_service (audio_source_is)
+const char* const kAudioSourceShown[]={"Automatic","Music Collection"};
+const char* const kAudioSourceAbout[]={"Override Online Entertainment (F3)","Override Music Collection (FC), has to be empty"};
 const char* const kLayoutValues[]={"full","split","mini"};         // native_service, nbt_carplay, nbt_decoder
 const char* const kLayoutShown[]={"Full screen","Split screen","MINI"};
 const char* const kLayoutAbout[]={"1280x480, session's image covers entire display",

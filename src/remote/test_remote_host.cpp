@@ -726,7 +726,7 @@ static void testMenu() {
     check("the speed limit greyed while the directions are off", menu::json('a').find(",4403") != string::npos);
     check("a selection page: its options, each with what it does", j.find("\"4127\":{\"action\":4129,\"one\":1,\"rows\":[[1,\"Automatic\",\"Maintains connection only for Android Auto\"],"
                                                                           "[0,\"Always\",\"Maintains connection for CarPlay and Android Auto\"]]}") != string::npos);
-    check("the playback methods", j.find("\"4067\":{\"action\":4069,\"one\":1,\"rows\":[[1,\"Automatic\",\"Override Online Entertainment (F3)\"],[0,\"Legacy\",\"Override Rear-seat Entertainment (F6)\"]]}") != string::npos);
+    check("the playback methods", j.find("\"4067\":{\"action\":4069,\"one\":1,\"rows\":[[1,\"Automatic\",\"Override Online Entertainment (F3)\"],[0,\"Music Collection\",\"Override Music Collection (FC), has to be empty\"]]}") != string::npos);
     check("a selection page: no such option", menu::act(4129, 2, false, 'a') == menu::kUnknown && menu::act(4129, -1, false, 'a') == menu::kUnknown && !Has::f(pkg + "/maintain-bt-on"));
     menu::act(1131, 1, false, 'a');
     // "Overlay": the files nbt_knob's overlaySet() keeps, and the session that runs

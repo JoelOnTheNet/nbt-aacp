@@ -4604,7 +4604,7 @@ static void oeDeferredTick(){
     // once per start. With F6 we still take over Multimedia's Online Entertainment row (OE_2 / F6 is already classified
     // as an OE multimedia source by HmiMain3D) and additionally register OE_2 with CHmiBestStateService.
     if(g_oeAudioF6<0){
-        g_oeAudioF6=choiceGet(kChoices[kAudioSourceChoice])==1?1:0;
+        g_oeAudioF6=0;   // test version (discussion 519): the second choice is fc, F6 is out
         if(g_oeAudioF6) plog("oe takeover: audio source F6 (OE_2), will register with CHmiBestStateService",0);
     }
     if((g_oeHooked&&g_oeRegistered&&g_oeAppliedTitleKind>=0&&(!g_oeAppMgrVt||g_oeAppMgrHooked))||g_oeGiveUp)return;

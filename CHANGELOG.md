@@ -112,6 +112,9 @@ seen in a car, "host" that it was only tested on a PC or in the emulator.
   plug-in whose type it doesn't know (rules files from MrMobbss and alexwafer, #348), and up to 2026.12.30.210 our first try left it
   there, because iDrive goes by the page and not by the list we had changed (frillhouse, discussion 479): host, with that car's own
   file. MrMobbss's own edit of it, the same rule: car (F10 with A12201I).
+- **Test version: the phone's music as the Music Collection.** 2012 software has no Online Entertainment and refuses our source F3, so
+  it plays as FC there; other cars choose it under Sound > Playback method. The Music Collection has to be empty (ghreyy59 and
+  MrMobbss, #348): FC: car (F10 with A12201I), this version host.
 - **CarPlay comes back after parking with 2012 software.** iDrive showed our page again but left it without the focus, so the picture
   stayed away until you pressed something. We ask for it ourselves after half a second now (found with MrMobbss's logs, #348): car
   (F10 with A12201I). A car without a camera got iDrive's menu instead of our page (MrMobbss, and frillhouse, discussion 479), there
